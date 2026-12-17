@@ -53,7 +53,7 @@ mẫu Word) — không cần làm gì thêm. Các lần sau sẽ không nhập l
 
 ## Cập nhật dữ liệu bằng Excel (Xuất / Nhập)
 
-Ở trang **Trạm**, **Nhân viên** hoặc **Thiết bị** đều có 2 nút:
+Ở trang **Thiết bị** có 2 nút:
 
 - **⬇ Xuất Excel**: tải về 1 file `.xlsx` chứa toàn bộ dữ liệu hiện tại (trạm, nhân viên, mục bảo dưỡng, thiết
   bị) — đúng định dạng file cũ, mở được bằng Excel bình thường.
@@ -69,8 +69,11 @@ một phần dữ liệu.
 
 ## Cách dùng
 
-1. **Tạo hồ sơ bảo dưỡng** (trang mặc định): chọn Trạm → chọn Mục bảo dưỡng → nhập Ngày/Người thực hiện/Người
-   phối hợp → chọn thiết bị cần làm (mặc định chọn hết, có thể bỏ bớt) → bấm **Tạo hồ sơ bảo dưỡng**.
+1. **Tạo hồ sơ bảo dưỡng** (trang mặc định): chọn Trạm, Ngày, Người thực hiện/Người phối hợp → chọn Mục bảo
+   dưỡng → chọn thiết bị cần làm (mặc định chọn hết, có thể bỏ bớt) → bấm **Tạo hồ sơ**.
+   - **Bảo dưỡng chia nhiều ngày**: đặt Số hồ sơ khác nhau cho từng nhóm thiết bị (VD: TD-01 = ngày 1, TD-02 =
+     ngày 2). Khi thiết bị của một mục có từ 2 số hồ sơ trở lên, trang Tạo hồ sơ hiện thêm hàng nút **Chọn theo
+     số hồ sơ** — bấm TD-01 là chỉ chọn đúng nhóm ngày 1.
 2. Kết quả hiện ngay trên trang: số file thành công/cảnh báo/lỗi, có thể **Tải về (ZIP)** toàn bộ hoặc **Mở
    thư mục** (nếu đang mở trình duyệt trên chính máy chủ).
 3. **Lịch sử tạo file**: xem lại mọi lượt đã tạo, tải lại từng file hoặc cả đợt. Tick chọn (nhiều dòng cùng lúc
@@ -78,8 +81,8 @@ một phần dữ liệu.
    trước khi xoá.
 4. **Trạm**: bấm vào mã/tên trạm để vào "trang riêng" của trạm đó — xem và quản lý luôn nhân viên + thiết bị
    của trạm ngay tại đây (thêm/sửa/xoá), không cần qua lại giữa nhiều trang.
-5. **Nhân viên / Thiết bị**: thêm, sửa, xoá trực tiếp. Ở trang Thiết bị có thể tick chọn nhiều dòng rồi
-   **Xoá đã chọn** (có hỏi xác nhận trước khi xoá).
+5. **Nhân viên / Thiết bị**: thêm, sửa, xoá trực tiếp. Ở trang Thiết bị (và trang riêng của trạm) có thể tick
+   chọn nhiều dòng rồi **Đổi số hồ sơ** cho cả nhóm cùng lúc, hoặc **Xoá đã chọn** (đều có hỏi xác nhận).
 6. **Mục bảo dưỡng & mẫu Word**: thêm một loại thiết bị hoàn toàn mới (ví dụ "Nguồn điện") bằng cách bấm
    *+ Thêm mục bảo dưỡng*, đặt tên thư mục lưu / tiền tố tên file, rồi tải lên file `.docx` mẫu — **không cần
    sửa code** như công cụ VBA cũ (trước đây thêm loại thiết bị mới phải sửa macro).

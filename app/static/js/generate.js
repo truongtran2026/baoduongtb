@@ -6,8 +6,6 @@
   const categoryPicker = document.getElementById("categoryPicker");
   const categoryEmptyHint = document.getElementById("categoryEmptyHint");
   const step2 = document.getElementById("step2");
-  const step3 = document.getElementById("step3");
-  const step4 = document.getElementById("step4");
   const performedBy = document.getElementById("performedBy");
   const coworker = document.getElementById("coworker");
   const peopleWarning = document.getElementById("peopleWarning");
@@ -18,6 +16,8 @@
   const deviceTotalCount = document.getElementById("deviceTotalCount");
   const selectAllBtn = document.getElementById("selectAllBtn");
   const selectNoneBtn = document.getElementById("selectNoneBtn");
+  const recordGroups = document.getElementById("recordGroups");
+  const recordGroupButtons = document.getElementById("recordGroupButtons");
   const generateBtn = document.getElementById("generateBtn");
   const generateBtnLabel = document.getElementById("generateBtnLabel");
   const generateHint = document.getElementById("generateHint");
@@ -52,14 +52,16 @@
     selectedCategoryId = null;
     categoryPicker.innerHTML = "";
     resultCard.innerHTML = "";
+    devices = [];
     setEnabled(step2, false);
-    setEnabled(step3, false);
-    setEnabled(step4, false);
     resetDeviceList("Hãy chọn trạm và mục bảo dưỡng ở bước 1.");
-    updateGenerateState();
+    performedBy.disabled = coworker.disabled = !stationId;
 
     if (!stationId) {
       categoryWrap.style.display = "none";
+      performedBy.innerHTML = '<option value="">-- Chọn trạm trước --</option>';
+      coworker.innerHTML = '<option value="">-- Không có --</option>';
+      updateGenerateState();
       return;
     }
     categoryWrap.style.display = "block";
@@ -84,8 +86,7 @@
       employees.map((e) => `<option value="${escapeHtml(e.name)}">${escapeHtml(e.name)}</option>`).join("");
     coworker.innerHTML = '<option value="">-- Không có --</option>' +
       employees.map((e) => `<option value="${escapeHtml(e.name)}">${escapeHtml(e.name)}</option>`).join("");
-
-    setEnabled(step2, true);
+    updateGenerateState();
   });
 
   function selectCategory(categoryId) {
@@ -94,7 +95,7 @@
       el.classList.toggle("selected", parseInt(el.dataset.id, 10) === categoryId);
     });
     loadDevices();
-    setEnabled(step3, true);
+    setEnabled(step2, true);
   }
 
   async function loadDevices() {
@@ -110,6 +111,8 @@
     deviceList.innerHTML = `<div class="device-empty">${escapeHtml(message)}</div>`;
     deviceTotalCount.textContent = "0";
     deviceSelectedCount.textContent = "0";
+    recordGroups.style.display = "none";
+    recordGroupButtons.innerHTML = "";
   }
 
   function renderDeviceList() {
@@ -135,7 +138,53 @@
         updateCounts();
       });
     });
+    renderRecordGroups();
+    applySearch();
     updateCounts();
+  }
+
+  // A station's devices in one category can be split across several
+  // maintenance days, each day with its own "số hồ sơ" (e.g. TD-01 = day 1,
+  // TD-02 = day 2). One button per distinct record_no selects exactly that
+  // group, instead of unticking the other day's devices one by one.
+  function recordKey(d) {
+    return (d.record_no || "").trim();
+  }
+
+  function renderRecordGroups() {
+    const counts = new Map();
+    devices.forEach((d) => counts.set(recordKey(d), (counts.get(recordKey(d)) || 0) + 1));
+    if (counts.size < 2) {
+      recordGroups.style.display = "none";
+      recordGroupButtons.innerHTML = "";
+      return;
+    }
+    const keys = Array.from(counts.keys()).sort((a, b) => a.localeCompare(b, "vi", { numeric: true }));
+    recordGroupButtons.innerHTML = keys.map((k) => `
+      <button type="button" class="btn btn-secondary btn-sm" data-record="${escapeHtml(k)}">
+        ${escapeHtml(k || "(trống)")} (${counts.get(k)})
+      </button>
+    `).join("");
+    recordGroupButtons.querySelectorAll("button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        devices.forEach((d) => (d.selected = recordKey(d) === btn.dataset.record));
+        renderDeviceList();
+      });
+    });
+    recordGroups.style.display = "";
+  }
+
+  function highlightRecordGroup() {
+    const selected = devices.filter((d) => d.selected);
+    const keys = new Set(selected.map(recordKey));
+    // Highlight a group button only when the selection is exactly that group.
+    const active = keys.size === 1 && selected.length === devices.filter((d) => keys.has(recordKey(d))).length
+      ? Array.from(keys)[0] : null;
+    recordGroupButtons.querySelectorAll("button").forEach((btn) => {
+      const on = active !== null && btn.dataset.record === active;
+      btn.classList.toggle("btn-primary", on);
+      btn.classList.toggle("btn-secondary", !on);
+    });
   }
 
   function updateCounts() {
@@ -143,15 +192,17 @@
     const selected = devices.filter((d) => d.selected).length;
     deviceTotalCount.textContent = total;
     deviceSelectedCount.textContent = selected;
+    highlightRecordGroup();
     updateGenerateState();
   }
 
-  deviceSearch.addEventListener("input", () => {
+  function applySearch() {
     const q = deviceSearch.value.trim().toLowerCase();
     deviceList.querySelectorAll(".device-row").forEach((row) => {
       row.style.display = row.dataset.name.includes(q) ? "" : "none";
     });
-  });
+  }
+  deviceSearch.addEventListener("input", applySearch);
 
   selectAllBtn.addEventListener("click", () => {
     devices.forEach((d) => (d.selected = true));
@@ -173,19 +224,25 @@
     const selectedDevices = devices.filter((d) => d.selected).length;
 
     peopleWarning.style.display = samePerson ? "block" : "none";
-    setEnabled(step4, hasStation && hasCategory);
 
     const ready = hasStation && hasCategory && hasDate && hasPerformer && !samePerson && selectedDevices > 0;
     generateBtn.disabled = !ready;
-    generateHint.textContent = ready
-      ? `Sẵn sàng tạo ${selectedDevices} hồ sơ bảo dưỡng.`
-      : "Hoàn tất các bước trên để tiếp tục.";
+    generateBtnLabel.textContent = ready ? `Tạo ${selectedDevices} hồ sơ` : "Tạo hồ sơ";
+
+    let hint = "";
+    if (!hasStation || !hasCategory) hint = "Chọn trạm và mục bảo dưỡng ở bước 1.";
+    else if (!hasDate) hint = "Chưa chọn ngày bảo dưỡng.";
+    else if (!hasPerformer) hint = "Chưa chọn người thực hiện.";
+    else if (samePerson) hint = "Người phối hợp phải khác Người thực hiện.";
+    else if (!selectedDevices) hint = "Chưa chọn thiết bị nào.";
+    generateHint.textContent = hint;
+    generateHint.style.display = hint ? "" : "none";
   }
 
   generateBtn.addEventListener("click", async () => {
     const deviceIds = devices.filter((d) => d.selected).map((d) => d.id);
     generateBtn.disabled = true;
-    generateBtnLabel.innerHTML = '<span class="spinner"></span> Đang tạo file...';
+    generateBtnLabel.innerHTML = '<span class="spinner"></span> Đang tạo...';
     resultCard.innerHTML = "";
 
     try {
@@ -206,7 +263,6 @@
     } catch (err) {
       resultCard.innerHTML = `<div class="card"><div class="flash flash-error" style="margin:0;">⚠ ${escapeHtml(err.message)}</div></div>`;
     } finally {
-      generateBtnLabel.textContent = "Tạo hồ sơ bảo dưỡng";
       updateGenerateState();
     }
   });

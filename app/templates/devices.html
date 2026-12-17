@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Thiết bị{% endblock %}
 {% block content %}
+{# Device actions return to the same filtered view they were made from. #}
+{% set device_back = "/devices?" ~ {"station_id": filter_station_id or "", "category_id": filter_category_id or "", "q": q, "page": page}|urlencode %}
 <div class="page-header">
   <div>
     <h1>Thiết bị</h1>
@@ -27,9 +29,10 @@
 <div class="panel card" id="importPanel">
   <div class="card-title">Nhập dữ liệu từ file Excel</div>
   <p class="card-subtitle">
-    Dùng đúng file đã "Xuất Excel" trước đó (hoặc file cùng cấu trúc: các sheet "tram", "nhan vien", "muc",
-    "thiet bi"). Dữ liệu trùng mã sẽ được cập nhật; trạm/nhân viên/thiết bị nào có trong app mà không còn
-    trong file sẽ tự động bị xoá — hãy chắc file bạn nhập là bản đầy đủ, mới nhất.
+    Nhập toàn bộ dữ liệu dùng chung (trạm, nhân viên, mục bảo dưỡng, thiết bị) từ file đã "Xuất Excel" trước đó
+    (hoặc file cùng cấu trúc: các sheet "tram", "nhan vien", "muc", "thiet bi"). Dữ liệu trùng mã sẽ được cập
+    nhật; nhân viên/thiết bị nào có trong app mà không còn trong file sẽ tự động bị xoá — hãy chắc file bạn
+    nhập là bản đầy đủ, mới nhất.
   </p>
   <form method="post" action="/import-excel" enctype="multipart/form-data">
     <input type="hidden" name="back_to" value="/devices">
@@ -92,25 +95,24 @@
   </form>
 </div>
 
-<form id="bulkDeleteForm" class="bulk-form" method="post" action="/devices/bulk-delete" data-item-label="thiết bị"></form>
-
-<div class="device-toolbar" style="margin-bottom:12px;">
-  <button type="submit" form="bulkDeleteForm" class="btn btn-danger btn-sm bulk-submit" disabled>Xoá đã chọn (<span class="bulk-count">0</span>)</button>
-</div>
+<form id="bulkDeviceForm" class="bulk-form" method="post" action="/devices/bulk-delete" data-item-label="thiết bị">
+  <input type="hidden" name="back_to" value="{{ device_back }}">
+</form>
+{% include "_device_bulk_toolbar.html" %}
 
 <div class="card" style="padding:0;">
   <div class="table-wrap" style="border:none; border-radius:var(--radius-lg);">
     <table>
       <thead>
         <tr>
-          <th style="width:36px;"><input type="checkbox" class="bulk-select-all" data-form="bulkDeleteForm"></th>
+          <th style="width:36px;"><input type="checkbox" class="bulk-select-all" data-form="bulkDeviceForm"></th>
           <th>Trạm</th><th>Mục bảo dưỡng</th><th>Tên thiết bị</th><th>Số hồ sơ</th><th>Cấu hình</th><th></th>
         </tr>
       </thead>
       <tbody>
         {% for d in devices %}
         <tr>
-          <td><input type="checkbox" class="bulk-item" data-form="bulkDeleteForm" name="device_ids" value="{{ d.id }}" form="bulkDeleteForm"></td>
+          <td><input type="checkbox" class="bulk-item" data-form="bulkDeviceForm" name="device_ids" value="{{ d.id }}" form="bulkDeviceForm"></td>
           <td>{{ d.station.code }}</td>
           <td>{{ d.category.name }}</td>
           <td><strong>{{ d.name }}</strong></td>
@@ -119,6 +121,7 @@
           <td class="row-actions">
             <button type="button" class="btn btn-ghost btn-sm" onclick="togglePanel('edit-{{ d.id }}')">Sửa</button>
             <form method="post" action="/devices/{{ d.id }}/delete" style="display:inline;" data-confirm="Xoá thiết bị {{ d.name }}?">
+              <input type="hidden" name="back_to" value="{{ device_back }}">
               <button type="submit" class="btn btn-ghost btn-sm" style="color:var(--red-600);">Xoá</button>
             </form>
           </td>
@@ -126,6 +129,7 @@
         <tr class="panel" id="edit-{{ d.id }}">
           <td colspan="7" style="background:var(--gray-50);">
             <form method="post" action="/devices/{{ d.id }}/edit" style="max-width:760px;">
+              <input type="hidden" name="back_to" value="{{ device_back }}">
               <div class="field-row">
                 <div class="field">
                   <label>Trạm</label>

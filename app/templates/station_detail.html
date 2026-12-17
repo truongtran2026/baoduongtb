@@ -2,6 +2,8 @@
 {% block title %}{{ station.code }} — {{ station.name }}{% endblock %}
 {% block content %}
 {% set back = "/stations/" ~ station.id %}
+{# Device actions come back to the same category filter they were made from. #}
+{% set device_back = back ~ ("?category_id=" ~ filter_category_id if filter_category_id else "") %}
 <div class="page-header">
   <div>
     <p style="margin:0 0 4px 0;"><a href="/stations">← Danh sách trạm</a></p>
@@ -15,6 +17,9 @@
 
 <div class="card">
   <div class="card-title">Thông tin trạm</div>
+  <form id="toggleStationForm" method="post" action="/stations/{{ station.id }}/toggle">
+    <input type="hidden" name="back_to" value="{{ back }}">
+  </form>
   <form method="post" action="/stations/{{ station.id }}/edit">
     <input type="hidden" name="back_to" value="{{ back }}">
     <div class="field-row">
@@ -28,10 +33,7 @@
     </div>
     <div class="header-actions">
       <button type="submit" class="btn btn-primary btn-sm">Lưu thay đổi</button>
-      <form method="post" action="/stations/{{ station.id }}/toggle" style="display:inline;">
-        <input type="hidden" name="back_to" value="{{ back }}">
-        <button type="submit" class="btn btn-secondary btn-sm">{{ "Ngừng sử dụng" if station.active else "Kích hoạt lại" }}</button>
-      </form>
+      <button type="submit" form="toggleStationForm" class="btn btn-secondary btn-sm">{{ "Ngừng sử dụng" if station.active else "Kích hoạt lại" }}</button>
     </div>
   </form>
 </div>
@@ -107,7 +109,7 @@
   <div class="panel" id="addDevicePanel">
     <form method="post" action="/devices" style="margin-bottom:14px;">
       <input type="hidden" name="station_id" value="{{ station.id }}">
-      <input type="hidden" name="back_to" value="{{ back }}">
+      <input type="hidden" name="back_to" value="{{ device_back }}">
       <div class="field-row">
         <div class="field">
           <label>Mục bảo dưỡng</label>
@@ -137,25 +139,23 @@
     {% endfor %}
   </div>
 
-  <form id="bulkDeleteDeviceForm" class="bulk-form" method="post" action="/devices/bulk-delete" data-item-label="thiết bị">
-    <input type="hidden" name="back_to" value="{{ back }}">
+  <form id="bulkDeviceForm" class="bulk-form" method="post" action="/devices/bulk-delete" data-item-label="thiết bị">
+    <input type="hidden" name="back_to" value="{{ device_back }}">
   </form>
-  <div class="device-toolbar" style="margin-bottom:12px;">
-    <button type="submit" form="bulkDeleteDeviceForm" class="btn btn-danger btn-sm bulk-submit" disabled>Xoá đã chọn (<span class="bulk-count">0</span>)</button>
-  </div>
+  {% include "_device_bulk_toolbar.html" %}
 
   <div class="table-wrap">
     <table>
       <thead>
         <tr>
-          <th style="width:36px;"><input type="checkbox" class="bulk-select-all" data-form="bulkDeleteDeviceForm"></th>
+          <th style="width:36px;"><input type="checkbox" class="bulk-select-all" data-form="bulkDeviceForm"></th>
           <th>Mục bảo dưỡng</th><th>Tên thiết bị</th><th>Số hồ sơ</th><th>Cấu hình</th><th></th>
         </tr>
       </thead>
       <tbody>
         {% for d in devices %}
         <tr>
-          <td><input type="checkbox" class="bulk-item" data-form="bulkDeleteDeviceForm" name="device_ids" value="{{ d.id }}" form="bulkDeleteDeviceForm"></td>
+          <td><input type="checkbox" class="bulk-item" data-form="bulkDeviceForm" name="device_ids" value="{{ d.id }}" form="bulkDeviceForm"></td>
           <td>{{ d.category.name }}</td>
           <td><strong>{{ d.name }}</strong></td>
           <td class="text-muted">{{ d.record_no }}</td>
@@ -163,7 +163,7 @@
           <td class="row-actions">
             <button type="button" class="btn btn-ghost btn-sm" onclick="togglePanel('edit-dev-{{ d.id }}')">Sửa</button>
             <form method="post" action="/devices/{{ d.id }}/delete" style="display:inline;" data-confirm="Xoá thiết bị {{ d.name }}?">
-              <input type="hidden" name="back_to" value="{{ back }}">
+              <input type="hidden" name="back_to" value="{{ device_back }}">
               <button type="submit" class="btn btn-ghost btn-sm" style="color:var(--red-600);">Xoá</button>
             </form>
           </td>
@@ -172,7 +172,7 @@
           <td colspan="6" style="background:var(--gray-50);">
             <form method="post" action="/devices/{{ d.id }}/edit" style="max-width:640px;">
               <input type="hidden" name="station_id" value="{{ station.id }}">
-              <input type="hidden" name="back_to" value="{{ back }}">
+              <input type="hidden" name="back_to" value="{{ device_back }}">
               <div class="field-row">
                 <div class="field">
                   <label>Mục bảo dưỡng</label>

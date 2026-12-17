@@ -7,25 +7,8 @@
     <p>Danh sách trạm dùng để lọc mục bảo dưỡng, nhân viên và thiết bị.</p>
   </div>
   <div class="header-actions">
-    <a class="btn btn-secondary" href="/export-excel">⬇ Xuất Excel</a>
-    <button type="button" class="btn btn-secondary" onclick="togglePanel('importPanel')">⬆ Nhập từ Excel</button>
     <button type="button" class="btn btn-primary" onclick="togglePanel('addPanel')">+ Thêm trạm</button>
   </div>
-</div>
-
-<div class="panel card" id="importPanel">
-  <div class="card-title">Nhập dữ liệu từ file Excel</div>
-  <p class="card-subtitle">
-    Dùng đúng file đã "Xuất Excel" trước đó (hoặc file cùng cấu trúc: các sheet "tram", "nhan vien", "muc",
-    "thiet bi"). Đây là nhập toàn bộ dữ liệu dùng chung (trạm, nhân viên, mục bảo dưỡng, thiết bị), không chỉ
-    riêng trạm.
-  </p>
-  <form method="post" action="/import-excel" enctype="multipart/form-data">
-    <input type="hidden" name="back_to" value="/stations">
-    <div class="field" style="max-width:420px;"><input type="file" name="excel_file" accept=".xlsx,.xlsm" required></div>
-    <button type="submit" class="btn btn-primary">Nhập dữ liệu</button>
-    <button type="button" class="btn btn-secondary" onclick="togglePanel('importPanel')">Huỷ</button>
-  </form>
 </div>
 
 <div class="panel card" id="addPanel">
@@ -70,6 +53,8 @@
         </tr>
         <tr class="panel" id="edit-{{ row.station.id }}">
           <td colspan="8" style="background:var(--gray-50);">
+            <form id="toggle-station-{{ row.station.id }}" method="post" action="/stations/{{ row.station.id }}/toggle"></form>
+            <form id="delete-station-{{ row.station.id }}" method="post" action="/stations/{{ row.station.id }}/delete" data-confirm="Xoá trạm {{ row.station.code }}? Chỉ xoá được nếu chưa có lịch sử tạo file."></form>
             <form method="post" action="/stations/{{ row.station.id }}/edit" style="max-width:720px;">
               <div class="field-row">
                 <div class="field"><label>Mã trạm</label><input type="text" name="code" value="{{ row.station.code }}" required></div>
@@ -83,18 +68,14 @@
               <div class="header-actions">
                 <button type="submit" class="btn btn-primary btn-sm">Lưu thay đổi</button>
                 <button type="button" class="btn btn-secondary btn-sm" onclick="togglePanel('edit-{{ row.station.id }}')">Đóng</button>
-                <form method="post" action="/stations/{{ row.station.id }}/toggle" style="display:inline;">
-                  <button type="submit" class="btn btn-secondary btn-sm">{{ "Ngừng sử dụng" if row.station.active else "Kích hoạt lại" }}</button>
-                </form>
-                <form method="post" action="/stations/{{ row.station.id }}/delete" style="display:inline;" data-confirm="Xoá trạm {{ row.station.code }}? Chỉ xoá được nếu chưa có lịch sử tạo file.">
-                  <button type="submit" class="btn btn-danger btn-sm">Xoá</button>
-                </form>
+                <button type="submit" form="toggle-station-{{ row.station.id }}" class="btn btn-secondary btn-sm">{{ "Ngừng sử dụng" if row.station.active else "Kích hoạt lại" }}</button>
+                <button type="submit" form="delete-station-{{ row.station.id }}" class="btn btn-danger btn-sm">Xoá</button>
               </div>
             </form>
           </td>
         </tr>
         {% else %}
-        <tr><td colspan="8"><div class="empty-state">Chưa có trạm nào. Nhập từ Excel hoặc thêm thủ công.</div></td></tr>
+        <tr><td colspan="8"><div class="empty-state">Chưa có trạm nào. Thêm thủ công, hoặc nhập từ Excel ở trang <a href="/devices">Thiết bị</a>.</div></td></tr>
         {% endfor %}
       </tbody>
     </table>

@@ -1,0 +1,10 @@
+{# Bulk actions for ticked device rows; rows attach via form="bulkDeviceForm".
+   The record-no button comes first so Enter in the text box changes the
+   record number instead of triggering the delete button. #}
+<div class="device-toolbar bulk-toolbar">
+  <span class="text-muted">Đã chọn <strong data-bulk-count="bulkDeviceForm">0</strong> thiết bị:</span>
+  <input type="text" name="record_no" form="bulkDeviceForm" class="bulk-record-input" placeholder="Số hồ sơ mới, VD: TD-02">
+  <button type="submit" form="bulkDeviceForm" formaction="/devices/bulk-record-no" data-bulk-action="record-no"
+          class="btn btn-secondary btn-sm bulk-submit" disabled>Đổi số hồ sơ</button>
+  <button type="submit" form="bulkDeviceForm" class="btn btn-danger btn-sm bulk-submit" disabled>Xoá đã chọn</button>
+</div>

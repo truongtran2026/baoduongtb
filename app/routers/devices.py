@@ -19,7 +19,10 @@ def _redirect(back_to: str, **params) -> RedirectResponse:
     global Devices page, or a station's own detail page) instead of always
     jumping to /devices."""
     base = back_to if back_to.startswith("/") else "/devices"
-    return RedirectResponse(f"{base}?{urlencode(params)}", status_code=303)
+    # back_to may already carry the page's own filters (?category_id=...), so
+    # the flash message is appended rather than starting a second "?".
+    sep = "&" if "?" in base else "?"
+    return RedirectResponse(f"{base}{sep}{urlencode(params)}", status_code=303)
 
 
 DEFAULT_STATION_CODE = "ADN1"
@@ -162,3 +165,27 @@ def bulk_delete_devices(
     )
     db.commit()
     return _redirect(back_to, ok=f"Đã xoá {count} thiết bị")
+
+
+@router.post("/devices/bulk-record-no")
+def bulk_set_record_no(
+    device_ids: list[int] = Form(default=[]),
+    record_no: str = Form(""),
+    back_to: str = Form("/devices"),
+    db: Session = Depends(get_db),
+):
+    """Set the same "số hồ sơ" on many devices at once - e.g. splitting one
+    station's transmission devices into TD-01 (maintenance day 1) and TD-02
+    (day 2), which the Generate page then offers as one-click groups."""
+    record_no = record_no.strip()
+    if not device_ids:
+        return _redirect(back_to, error="Chưa chọn thiết bị nào")
+    if not record_no:
+        return _redirect(back_to, error="Chưa nhập số hồ sơ mới")
+    count = (
+        db.query(models.Device)
+        .filter(models.Device.id.in_(device_ids))
+        .update({models.Device.record_no: record_no}, synchronize_session=False)
+    )
+    db.commit()
+    return _redirect(back_to, ok=f"Đã đổi số hồ sơ của {count} thiết bị thành {record_no}")
