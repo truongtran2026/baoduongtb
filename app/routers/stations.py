@@ -44,7 +44,9 @@ def list_stations(request: Request, db: Session = Depends(get_db)):
 
 
 @router.get("/stations/{station_id}", response_class=HTMLResponse)
-def station_detail(station_id: int, request: Request, category_id: str = "", db: Session = Depends(get_db)):
+def station_detail(
+    station_id: int, request: Request, category_id: str = "", q: str = "", db: Session = Depends(get_db)
+):
     station = db.get(models.Station, station_id)
     if station is None:
         return RedirectResponse("/stations?error=Không tìm thấy trạm", status_code=303)
@@ -52,14 +54,17 @@ def station_detail(station_id: int, request: Request, category_id: str = "", db:
     category_id = parse_id(category_id)
     employees = db.query(models.Employee).filter_by(station_id=station.id).order_by(models.Employee.name).all()
 
-    device_query = (
+    # All of the station's devices are rendered; the category buttons and the
+    # name search filter in the browser (static/js/device-filter.js), so ticks
+    # survive a filter change. category_id only presets the active button.
+    devices = (
         db.query(models.Device)
         .options(joinedload(models.Device.category))
         .filter(models.Device.station_id == station.id)
+        .join(models.Category)
+        .order_by(models.Category.sort_order, models.Device.name)
+        .all()
     )
-    if category_id:
-        device_query = device_query.filter(models.Device.category_id == category_id)
-    devices = device_query.join(models.Category).order_by(models.Category.sort_order, models.Device.name).all()
 
     categories = db.query(models.Category).order_by(models.Category.sort_order).all()
     device_counts = dict(
@@ -79,6 +84,7 @@ def station_detail(station_id: int, request: Request, category_id: str = "", db:
             "categories": categories,
             "device_counts": device_counts,
             "filter_category_id": category_id,
+            "q": q,
             "active_nav": "stations",
         },
     )

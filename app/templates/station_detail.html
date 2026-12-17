@@ -3,7 +3,8 @@
 {% block content %}
 {% set back = "/stations/" ~ station.id %}
 {# Device actions come back to the same category filter they were made from. #}
-{% set device_back = back ~ ("?category_id=" ~ filter_category_id if filter_category_id else "") %}
+{# device-filter.js keeps every input.keep-filter-back in step with the filter. #}
+{% set device_back = back ~ "?" ~ {"category_id": filter_category_id or "", "q": q}|urlencode %}
 <div class="page-header">
   <div>
     <p style="margin:0 0 4px 0;"><a href="/stations">← Danh sách trạm</a></p>
@@ -109,7 +110,7 @@
   <div class="panel" id="addDevicePanel">
     <form method="post" action="/devices" style="margin-bottom:14px;">
       <input type="hidden" name="station_id" value="{{ station.id }}">
-      <input type="hidden" name="back_to" value="{{ device_back }}">
+      <input type="hidden" name="back_to" class="keep-filter-back" value="{{ device_back }}">
       <div class="field-row">
         <div class="field">
           <label>Mục bảo dưỡng</label>
@@ -126,21 +127,30 @@
     </form>
   </div>
 
-  <div class="device-toolbar">
-    <a class="btn btn-sm {{ 'btn-primary' if not filter_category_id else 'btn-secondary' }}" href="/stations/{{ station.id }}">
-      Tất cả ({{ device_counts.values()|sum }})
-    </a>
-    {% for c in categories %}
-    {% if device_counts.get(c.id) %}
-    <a class="btn btn-sm {{ 'btn-primary' if filter_category_id == c.id else 'btn-secondary' }}" href="/stations/{{ station.id }}?category_id={{ c.id }}">
-      {{ c.name }} ({{ device_counts.get(c.id, 0) }})
-    </a>
-    {% endif %}
-    {% endfor %}
+  <div data-device-filter data-scroll-on-return>
+    <div class="device-toolbar">
+      <button type="button" data-filter-btn="category" data-value=""
+              class="btn btn-sm {{ 'btn-primary' if not filter_category_id else 'btn-secondary' }}">
+        Tất cả ({{ device_counts.values()|sum }})
+      </button>
+      {% for c in categories %}
+      {% if device_counts.get(c.id) %}
+      <button type="button" data-filter-btn="category" data-value="{{ c.id }}"
+              class="btn btn-sm {{ 'btn-primary' if filter_category_id == c.id else 'btn-secondary' }}">
+        {{ c.name }} ({{ device_counts.get(c.id, 0) }})
+      </button>
+      {% endif %}
+      {% endfor %}
+    </div>
+    <div class="device-toolbar">
+      <input type="search" data-filter="q" value="{{ q }}" autocomplete="off"
+             placeholder="Tìm theo tên thiết bị hoặc số hồ sơ, gõ để lọc ngay...">
+      <span class="text-muted" style="font-size:12.5px;">Đang hiện <strong data-visible-count>{{ devices|length }}</strong> thiết bị</span>
+    </div>
   </div>
 
   <form id="bulkDeviceForm" class="bulk-form" method="post" action="/devices/bulk-delete" data-item-label="thiết bị">
-    <input type="hidden" name="back_to" value="{{ device_back }}">
+    <input type="hidden" name="back_to" class="keep-filter-back" value="{{ device_back }}">
   </form>
   {% include "_device_bulk_toolbar.html" %}
 
@@ -152,8 +162,8 @@
           <th>Mục bảo dưỡng</th><th>Tên thiết bị</th><th>Số hồ sơ</th><th>Cấu hình</th><th></th>
         </tr>
       </thead>
-      <tbody>
-        {% for d in devices %}
+      {% for d in devices %}
+      <tbody class="device-item" data-category="{{ d.category_id }}" data-search="{{ d.name }} {{ d.record_no }}">
         <tr>
           <td><input type="checkbox" class="bulk-item" data-form="bulkDeviceForm" name="device_ids" value="{{ d.id }}" form="bulkDeviceForm"></td>
           <td>{{ d.category.name }}</td>
@@ -163,7 +173,7 @@
           <td class="row-actions">
             <button type="button" class="btn btn-ghost btn-sm" onclick="togglePanel('edit-dev-{{ d.id }}')">Sửa</button>
             <form method="post" action="/devices/{{ d.id }}/delete" style="display:inline;" data-confirm="Xoá thiết bị {{ d.name }}?">
-              <input type="hidden" name="back_to" value="{{ device_back }}">
+              <input type="hidden" name="back_to" class="keep-filter-back" value="{{ device_back }}">
               <button type="submit" class="btn btn-ghost btn-sm" style="color:var(--red-600);">Xoá</button>
             </form>
           </td>
@@ -172,7 +182,7 @@
           <td colspan="6" style="background:var(--gray-50);">
             <form method="post" action="/devices/{{ d.id }}/edit" style="max-width:640px;">
               <input type="hidden" name="station_id" value="{{ station.id }}">
-              <input type="hidden" name="back_to" value="{{ device_back }}">
+              <input type="hidden" name="back_to" class="keep-filter-back" value="{{ device_back }}">
               <div class="field-row">
                 <div class="field">
                   <label>Mục bảo dưỡng</label>
@@ -191,14 +201,16 @@
             </form>
           </td>
         </tr>
-        {% else %}
-        <tr><td colspan="6"><div class="empty-state">Không có thiết bị nào.</div></td></tr>
-        {% endfor %}
+      </tbody>
+      {% endfor %}
+      <tbody data-filter-empty {{ "hidden" if devices }}>
+        <tr><td colspan="6"><div class="empty-state">Không có thiết bị nào khớp bộ lọc.</div></td></tr>
       </tbody>
     </table>
   </div>
 </div>
 {% endblock %}
 {% block scripts %}
+<script src="/static/js/device-filter.js"></script>
 <script src="/static/js/bulk-delete.js"></script>
 {% endblock %}

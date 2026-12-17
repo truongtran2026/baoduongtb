@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Thiết bị{% endblock %}
 {% block content %}
-{# Device actions return to the same filtered view they were made from. #}
-{% set device_back = "/devices?" ~ {"station_id": filter_station_id or "", "category_id": filter_category_id or "", "q": q, "page": page}|urlencode %}
+{# Device actions return to the same filtered view they were made from;
+   device-filter.js keeps every input.keep-filter-back in step with the filter. #}
+{% set device_back = "/devices?" ~ {"station_id": filter_station_id or "", "category_id": filter_category_id or "", "q": q}|urlencode %}
 <div class="page-header">
   <div>
     <h1>Thiết bị</h1>
@@ -17,11 +18,11 @@
 
 <div class="card-grid" style="margin-bottom:20px;">
   <div class="stat-card">
-    <div class="stat-value">{{ total }}</div>
+    <div class="stat-value" data-visible-count>{{ devices|length }}</div>
     <div class="stat-label">Thiết bị đang hiển thị (theo bộ lọc)</div>
   </div>
   <div class="stat-card">
-    <div class="stat-value">{{ grand_total }}</div>
+    <div class="stat-value">{{ devices|length }}</div>
     <div class="stat-label">Tổng số thiết bị (tất cả trạm)</div>
   </div>
 </div>
@@ -69,34 +70,31 @@
   </form>
 </div>
 
-<div class="card">
-  <form method="get" action="/devices" class="field-row" style="align-items:end;">
+<div class="card" data-device-filter>
+  <div class="field-row" style="align-items:end;">
     <div class="field" style="margin-bottom:0;">
       <label>Trạm</label>
-      <select name="station_id" onchange="this.form.submit()">
+      <select data-filter="station">
         <option value="">Tất cả trạm</option>
         {% for s in stations %}<option value="{{ s.id }}" {{ "selected" if filter_station_id == s.id }}>{{ s.code }} — {{ s.name }}</option>{% endfor %}
       </select>
     </div>
     <div class="field" style="margin-bottom:0;">
       <label>Mục bảo dưỡng</label>
-      <select name="category_id" onchange="this.form.submit()">
+      <select data-filter="category">
         <option value="">Tất cả mục</option>
         {% for c in categories %}<option value="{{ c.id }}" {{ "selected" if filter_category_id == c.id }}>{{ c.name }}</option>{% endfor %}
       </select>
     </div>
-    <div class="field" style="margin-bottom:0; flex:2;">
-      <label>Tìm theo tên thiết bị</label>
-      <input type="search" name="q" value="{{ q }}" placeholder="VD: BSC, ADX...">
+    <div class="field" style="margin-bottom:0; grid-column: span 2;">
+      <label>Tìm theo tên thiết bị hoặc số hồ sơ</label>
+      <input type="search" data-filter="q" value="{{ q }}" placeholder="Gõ để lọc ngay, VD: RMT1, ADX, TD-02..." autocomplete="off">
     </div>
-    <div class="field" style="margin-bottom:0;">
-      <button type="submit" class="btn btn-secondary">Lọc</button>
-    </div>
-  </form>
+  </div>
 </div>
 
 <form id="bulkDeviceForm" class="bulk-form" method="post" action="/devices/bulk-delete" data-item-label="thiết bị">
-  <input type="hidden" name="back_to" value="{{ device_back }}">
+  <input type="hidden" name="back_to" class="keep-filter-back" value="{{ device_back }}">
 </form>
 {% include "_device_bulk_toolbar.html" %}
 
@@ -109,8 +107,8 @@
           <th>Trạm</th><th>Mục bảo dưỡng</th><th>Tên thiết bị</th><th>Số hồ sơ</th><th>Cấu hình</th><th></th>
         </tr>
       </thead>
-      <tbody>
-        {% for d in devices %}
+      {% for d in devices %}
+      <tbody class="device-item" data-station="{{ d.station_id }}" data-category="{{ d.category_id }}" data-search="{{ d.name }} {{ d.record_no }}">
         <tr>
           <td><input type="checkbox" class="bulk-item" data-form="bulkDeviceForm" name="device_ids" value="{{ d.id }}" form="bulkDeviceForm"></td>
           <td>{{ d.station.code }}</td>
@@ -121,7 +119,7 @@
           <td class="row-actions">
             <button type="button" class="btn btn-ghost btn-sm" onclick="togglePanel('edit-{{ d.id }}')">Sửa</button>
             <form method="post" action="/devices/{{ d.id }}/delete" style="display:inline;" data-confirm="Xoá thiết bị {{ d.name }}?">
-              <input type="hidden" name="back_to" value="{{ device_back }}">
+              <input type="hidden" name="back_to" class="keep-filter-back" value="{{ device_back }}">
               <button type="submit" class="btn btn-ghost btn-sm" style="color:var(--red-600);">Xoá</button>
             </form>
           </td>
@@ -129,7 +127,7 @@
         <tr class="panel" id="edit-{{ d.id }}">
           <td colspan="7" style="background:var(--gray-50);">
             <form method="post" action="/devices/{{ d.id }}/edit" style="max-width:760px;">
-              <input type="hidden" name="back_to" value="{{ device_back }}">
+              <input type="hidden" name="back_to" class="keep-filter-back" value="{{ device_back }}">
               <div class="field-row">
                 <div class="field">
                   <label>Trạm</label>
@@ -156,23 +154,17 @@
             </form>
           </td>
         </tr>
-        {% else %}
+      </tbody>
+      {% endfor %}
+      <tbody data-filter-empty {{ "hidden" if devices }}>
         <tr><td colspan="7"><div class="empty-state">Không có thiết bị nào khớp bộ lọc.</div></td></tr>
-        {% endfor %}
       </tbody>
     </table>
   </div>
 </div>
 
-{% if total_pages > 1 %}
-<div class="header-actions" style="justify-content:center; margin-top:16px;">
-  {% for p in range(1, total_pages + 1) %}
-  <a class="btn btn-sm {{ 'btn-primary' if p == page else 'btn-secondary' }}"
-     href="/devices?page={{ p }}{% if filter_station_id %}&station_id={{ filter_station_id }}{% endif %}{% if filter_category_id %}&category_id={{ filter_category_id }}{% endif %}{% if q %}&q={{ q }}{% endif %}">{{ p }}</a>
-  {% endfor %}
-</div>
-{% endif %}
 {% endblock %}
 {% block scripts %}
+<script src="/static/js/device-filter.js"></script>
 <script src="/static/js/bulk-delete.js"></script>
 {% endblock %}

@@ -11,9 +11,6 @@ from ..utils import parse_id
 
 router = APIRouter()
 
-PAGE_SIZE = 150
-
-
 def _redirect(back_to: str, **params) -> RedirectResponse:
     """Send the user back to wherever they triggered the action from (the
     global Devices page, or a station's own detail page) instead of always
@@ -34,42 +31,29 @@ def list_devices(
     station_id: str | None = None,
     category_id: str = "",
     q: str = "",
-    page: int = 1,
     db: Session = Depends(get_db),
 ):
+    """Every device is rendered (a few hundred rows); station / category /
+    name filtering happens in the browser (static/js/device-filter.js) so
+    typing filters instantly and ticked rows survive a filter change - the
+    old submit-and-reload filter dropped every tick. The query parameters
+    only preset the filter controls (e.g. after an edit redirects back)."""
     if station_id is None:
         # Fresh visit (no filter in the URL at all, as opposed to the user
         # explicitly picking "Tất cả trạm" which sends station_id=""): default
-        # to the station most people are working with instead of a 300+ row
-        # unfiltered dump.
+        # to the station most people are working with.
         default_station = db.query(models.Station).filter_by(code=DEFAULT_STATION_CODE).first()
         station_id = default_station.id if default_station else None
     else:
         station_id = parse_id(station_id)
-    category_id = parse_id(category_id)
 
-    grand_total = db.query(models.Device).count()
-    query = db.query(models.Device).options(joinedload(models.Device.station), joinedload(models.Device.category))
-    if station_id:
-        query = query.filter(models.Device.station_id == station_id)
-    if category_id:
-        query = query.filter(models.Device.category_id == category_id)
-    if q.strip():
-        like = f"%{q.strip()}%"
-        query = query.filter(models.Device.name.ilike(like))
-
-    total = query.count()
-    page = max(1, page)
-    total_pages = max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE)
-    page = min(page, total_pages)
     devices = (
-        query.join(models.Station)
+        db.query(models.Device)
+        .options(joinedload(models.Device.station), joinedload(models.Device.category))
+        .join(models.Station)
         .order_by(models.Station.code, models.Device.name)
-        .offset((page - 1) * PAGE_SIZE)
-        .limit(PAGE_SIZE)
         .all()
     )
-
     stations = db.query(models.Station).order_by(models.Station.code).all()
     categories = db.query(models.Category).order_by(models.Category.sort_order).all()
 
@@ -81,12 +65,8 @@ def list_devices(
             "stations": stations,
             "categories": categories,
             "filter_station_id": station_id,
-            "filter_category_id": category_id,
+            "filter_category_id": parse_id(category_id),
             "q": q,
-            "total": total,
-            "grand_total": grand_total,
-            "page": page,
-            "total_pages": total_pages,
             "active_nav": "devices",
         },
     )

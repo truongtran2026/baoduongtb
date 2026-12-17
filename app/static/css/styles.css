@@ -73,6 +73,9 @@
 }
 
 * { box-sizing: border-box; }
+/* Elements toggled with the `hidden` attribute (in-page filters, bulk
+   toolbar) must stay hidden even when a class like .btn sets display. */
+[hidden] { display: none !important; }
 
 html, body {
   margin: 0;
@@ -376,7 +379,9 @@ tbody tr:last-child td { border-bottom: none; }
 tbody tr:hover { background: var(--gray-50); }
 .text-muted { color: var(--text-muted); }
 .text-right { text-align: right; }
-.row-actions { display: flex; gap: 6px; justify-content: flex-end; }
+/* Stays a real table cell (display:flex here used to drop the cell out of
+   the table layout and cut the row's bottom border short). */
+.row-actions { text-align: right; white-space: nowrap; }
 
 /* ---------- Badges ---------- */
 .badge {

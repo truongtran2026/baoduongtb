@@ -81,8 +81,10 @@ một phần dữ liệu.
    trước khi xoá.
 4. **Trạm**: bấm vào mã/tên trạm để vào "trang riêng" của trạm đó — xem và quản lý luôn nhân viên + thiết bị
    của trạm ngay tại đây (thêm/sửa/xoá), không cần qua lại giữa nhiều trang.
-5. **Nhân viên / Thiết bị**: thêm, sửa, xoá trực tiếp. Ở trang Thiết bị (và trang riêng của trạm) có thể tick
-   chọn nhiều dòng rồi **Đổi số hồ sơ** cho cả nhóm cùng lúc, hoặc **Xoá đã chọn** (đều có hỏi xác nhận).
+5. **Nhân viên / Thiết bị**: thêm, sửa, xoá trực tiếp. Ở trang Thiết bị (và trang riêng của trạm), bộ lọc trạm /
+   mục / ô tìm kiếm lọc ngay khi gõ, không tải lại trang — có thể tìm "RMT1", tick vài dòng, rồi tìm "BB1" tick
+   tiếp mà không mất các dòng đã tick. Sau đó **Đổi số hồ sơ** cho cả nhóm cùng lúc, hoặc **Xoá đã chọn** (đều
+   có hỏi xác nhận).
 6. **Mục bảo dưỡng & mẫu Word**: thêm một loại thiết bị hoàn toàn mới (ví dụ "Nguồn điện") bằng cách bấm
    *+ Thêm mục bảo dưỡng*, đặt tên thư mục lưu / tiền tố tên file, rồi tải lên file `.docx` mẫu — **không cần
    sửa code** như công cụ VBA cũ (trước đây thêm loại thiết bị mới phải sửa macro).
